@@ -1,0 +1,1513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skyline Sprint</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141522;color:#fff3df;font:16px system-ui,sans-serif}main{max-width:1240px;margin:auto;padding:clamp(16px,4vw,48px)}header,footer,.hud,.pads{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}header{margin-bottom:20px}.label{color:#ffac77;text-transform:uppercase;letter-spacing:.22em;font-size:12px;font-weight:800}h1{font-size:clamp(36px,7vw,78px);line-height:.95;letter-spacing:-.07em;margin:8px 0 0;font-weight:950;text-transform:uppercase}button{background:#ffad78;color:#251a23;border:0;border-radius:8px;padding:12px 17px;font:inherit;font-weight:800;cursor:pointer;touch-action:none}button:focus-visible{outline:3px solid white;outline-offset:3px}.frame{border:1px solid #604451;border-radius:16px;overflow:hidden;background:#272034}.hud{padding:12px 16px;font-size:14px;font-weight:750}.hud span:first-child{color:#ffbe8f}progress{width:min(24vw,150px);height:9px;accent-color:#ffad78}.field{position:relative}canvas{display:block;width:100%;height:clamp(260px,48vw,510px)}#win{position:absolute;inset:0;background:#151521c9;display:grid;place-content:center;text-align:center;padding:18px}#win[hidden],button[hidden]{display:none}.worlds{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin-bottom:12px}.worlds button{text-align:left;padding:8px 10px;background:#30283c;color:#fff3df;font-size:14px}.worlds button[aria-current]{background:#ffad78;color:#251a23}.stages{grid-template-columns:repeat(auto-fit,minmax(73px,1fr))}.stages button{text-align:center}.worlds button:disabled{opacity:.55;cursor:default}#win div{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}#win strong{font-size:clamp(30px,6vw,68px);letter-spacing:-.05em}#win p{margin:8px 0 18px}footer{margin-top:16px;color:#e2cfca;font-size:14px;justify-content:flex-start}kbd{font:inherit;font-weight:750;color:#fff3df;background:#30283c;padding:3px 6px;border-radius:4px;white-space:nowrap}.pads{display:none;margin-top:14px}.pads div{display:flex;gap:8px}@media(pointer:coarse){.pads{display:flex}}@media(max-width:650px){.pads{display:flex}header{gap:12px}footer{row-gap:10px}}
+.difficulty-picker{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}.difficulty-picker label{font-weight:800}.difficulty-picker select{font:inherit;color:#fff3df;background:#30283c;border:1px solid #604451;border-radius:8px;padding:7px 10px}.difficulty-picker span{font-size:14px;color:#e2cfca}#bike-flight,#view{padding:5px 8px;background:#493550;color:#fff3df;font-size:14px}#bike-flight:disabled{opacity:.65}#ufo-warning{color:#caf989}#wallet{color:#ffda86}.shop{margin-top:18px;padding:12px 16px;border:1px solid #604451;border-radius:12px;background:#272034}.shop summary{font-weight:800;cursor:pointer}.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:12px}.shop-grid article{background:#30283c;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}.shop-grid p{margin:0;color:#e2cfca;font-size:14px;flex:1}.shop-grid button{padding:7px 10px;font-size:14px}.shop-grid button:disabled{opacity:.62;cursor:default}.shop-status{margin:8px 0 0;color:#ffda86;font-size:14px}
+</style>
+</head>
+<body><main>
+<header><div><div class="label">3D rooftop motorcycle parkour</div><h1>Skyline Sprint</h1></div><button id="restart" type="button">Restart</button></header>
+<div class="difficulty-picker"><label for="difficulty">Difficulty</label><select id="difficulty"></select><span id="difficulty-info"></span></div>
+<nav class="worlds" aria-label="Worlds"></nav>
+<nav class="worlds stages" aria-label="Stages in selected world"></nav>
+<section class="frame" aria-label="Game">
+<div class="hud"><span id="course-label"></span><span id="status" role="status">Reach the rooftop beacon</span><span id="ufo-warning" role="status" hidden>UFO targeting you</span><span id="attempts">Attempt 1</span><button id="view" type="button" aria-keyshortcuts="Q">View · Third person</button><span id="lane">Middle lane</span><span id="position">20 riders ready</span><span id="wallet">Coins 0</span><span id="track-coins" hidden></span><span id="magnet-timer" hidden></span><span id="wings-timer" hidden></span><button id="bike-flight" type="button" aria-keyshortcuts="G" hidden>Bike flight · G</button><span id="spike-guard" hidden></span><span id="pickup-shield" hidden></span><span id="rocket-ammo" hidden></span><span id="gun-ammo" hidden></span><span id="ammo" aria-live="polite">Fireballs 0 / 3</span><progress aria-label="Course progress" max="1" value="0"></progress></div>
+<div class="field"><canvas aria-label="3D stickman motorcycle rooftop obstacle course"></canvas><div id="win" hidden><strong id="win-title"></strong><p id="result"></p><div><button id="again" type="button">Run again</button><button id="next" type="button">Next stage</button></div></div></div>
+</section>
+<div class="pads"><div><button data-key="ArrowLeft" aria-label="Ride left">◀</button><button data-key="ArrowRight" aria-label="Ride right">▶</button></div><div><button data-key="ArrowUp" aria-label="Switch to farther lane">↑</button><button data-key="ArrowDown" aria-label="Switch to nearer lane">↓</button><button data-key="Space">Jump</button><button data-key="KeyF">Fire</button></div></div>
+<footer><span>Ride <kbd>A</kbd> <kbd>D</kbd> or <kbd>←</kbd> <kbd>→</kbd></span><span>Switch lanes <kbd>W</kbd> <kbd>S</kbd> or <kbd>↑</kbd> <kbd>↓</kbd></span><span>Jump <kbd>Space</kbd></span><span>Fire <kbd>F</kbd> · Hold for machine gun</span><span>Wings pickup · Fly for 3s</span><span>Electric pads shock · Tar slows</span><span>Change view <kbd>Q</kbd></span><span>Restart <kbd>R</kbd></span><label><input id="rival-fire" type="checkbox" checked> Rival fireballs</label><label><input id="auto-shoot" type="checkbox"> Automatic Shoot</label></footer>
+<details class="shop"><summary>Upgrade shop</summary>
+<div class="shop-grid" id="shop-grid"></div><p class="shop-status" id="shop-status" role="status"></p>
+</details>
+<details class="shop"><summary>Bike Shop</summary>
+<div class="shop-grid" id="bike-grid"></div><p class="shop-status" id="bike-status" role="status"></p>
+</details>
+</main>
+<script>
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const status = document.querySelector('#status');
+const ufoWarning=document.querySelector('#ufo-warning');
+const attempts = document.querySelector('#attempts');
+const laneLabel = document.querySelector('#lane');
+const positionLabel = document.querySelector('#position');
+const pickupShieldLabel=document.querySelector('#pickup-shield');
+const rocketAmmoLabel=document.querySelector('#rocket-ammo');
+const gunAmmoLabel = document.querySelector('#gun-ammo');
+const ammoLabel = document.querySelector('#ammo');
+const wallet = document.querySelector('#wallet');
+const trackCoinsLabel=document.querySelector('#track-coins');
+const spikeGuardLabel = document.querySelector('#spike-guard');
+const wingsTimer = document.querySelector('#wings-timer');
+const magnetTimer = document.querySelector('#magnet-timer');
+const shopGrid = document.querySelector('#shop-grid');
+const shopStatus = document.querySelector('#shop-status');
+const upgrades = [
+  {id:'speed',name:'Speed',price:10,description:'Ride 8%, 17%, or 25% faster on rooftops.'},
+  {id:'twin',name:'Double Fireball',price:8,description:'Launch two, three, or four fireballs for one charge.'},
+  {id:'magnet',name:'Coin Magnet',price:12,description:'Increase coin pickup range at each level. Lasts 20 seconds or until you finish or leave the stage.'},
+  {id:'capacity',name:'Extra Ammo',price:15,description:'Carry up to five, six, or seven fireballs.'},
+  {id:'refill',name:'Quick Refill',price:18,description:'Fireball pickups return after four, three, or two seconds.'},
+  {id:'armor',name:'Fire Shield',price:22,description:'Block one rival fireball. Recharges in 10, eight, or six seconds.'},
+  {id:'starter',name:'Starter Ammo',price:14,description:'Start each new race with two, three, or four fireballs.'},
+  {id:'longshot',name:'Longshot',price:16,description:'Your fireballs travel 50%, 75%, or 100% farther.'},
+  {id:'bonus',name:'Finish Bonus',price:18,description:'Earn three, six, or nine extra coins each time you clear a stage.'},
+  {id:'wing-cache',name:'Wing Cache',price:20,description:'Adds one, two, or three extra Wings pickups to each new race.'},
+  {id:'spike-guard',name:'Spike Guard',price:24,description:'Survive one, two, or three spike hits per race.'}
+];
+const bikes=[
+  {id:'stock',name:'Classic',price:0,color:'#ff815f',speed:0,description:'Your original rooftop bike.'},
+  {id:'sprint',name:'Street Racer',price:30,color:'#79e9ce',speed:45,
+    description:'15% more ground speed than the Classic, before Speed upgrades.'},
+  {id:'sky',name:'Skywing',price:45,color:'#86bfff',speed:0,lift:1,recharge:15,
+    description:'Press G or tap Bike flight to fly for one second. Recharges in 15 seconds.'},
+  {id:'scout',name:'City Scout',price:15,color:'#ffd06d',speed:18,
+    description:'6% faster on rooftops.'},
+  {id:'dust',name:'Dust Runner',price:24,color:'#d5a482',speed:30,coinReach:12,
+    description:'10% faster, with a wider coin pickup range.'},
+  {id:'gold',name:'Gold Hopper',price:34,color:'#f9cb51',speed:0,coinReach:32,trackCoinLimit:10,
+    description:'Collect coins from neighboring lanes, up to 10 track coins per stage run.'},
+  {id:'comet',name:'Comet GT',price:47,color:'#ff728e',speed:60,
+    description:'20% faster on rooftops.'},
+  {id:'rail',name:'Railshot',price:48,color:'#db8eff',speed:15,shotRange:1.3,
+    description:'5% faster, and your fireballs travel 30% farther.'},
+  {id:'bulwark',name:'Bulwark',price:55,color:'#b8c5d9',speed:0,shield:14,
+    description:'Built-in Fire Shield. Blocks a hit and recharges in 14 seconds, or sooner with an upgrade.'},
+  {id:'glider',name:'Rooftop Glider',price:58,color:'#96ebff',speed:0,lift:1.5,recharge:18,glide:true,
+    description:'Press G for 1.5 seconds of flight, then glide down while steering. Recharges in 18 seconds.'},
+  {id:'jet',name:'Jet Finch',price:65,color:'#a4f799',speed:24,lift:.75,recharge:10,
+    description:'8% faster. Press G for a short 0.75-second flight that recharges in 10 seconds.'},
+  {id:'eclipse',name:'Eclipse RS',price:75,color:'#eaa1e5',speed:75,shotRange:1.15,
+    description:'25% faster, and your fireballs travel 15% farther.'},
+  {id:'phoenix',name:'Phoenix',price:95,color:'#ff9a5e',speed:45,lift:1.75,recharge:14,
+    description:'15% faster. Press G for 1.75 seconds of flight. Recharges in 14 seconds.'}
+];
+const bikeFlightButton=document.querySelector('#bike-flight');
+const bikeGrid=document.querySelector('#bike-grid');
+const bikeStatus=document.querySelector('#bike-status');
+const unlockedBikes=new Set(['stock']);
+let equippedBike=bikes[0], bikeCooldown=0;
+const maxUpgradeLevel=3;
+const levels=new Map();
+let balance=0, coins=[], stageCoins=0, armorCooldown=0, magnetTime=0, magnetLevel=0;
+function upgradeLevel(id){
+  return id==='magnet'?magnetLevel:(levels.get(id)||0);
+}
+function saveShop(){
+  try {localStorage.setItem('skyline-sprint-shop',JSON.stringify({coins:balance,levels:Object.fromEntries(levels),bikes:[...unlockedBikes],bike:equippedBike.id}));} catch {}
+}
+try {
+  const saved=JSON.parse(localStorage.getItem('skyline-sprint-shop'));
+  if(Number.isSafeInteger(saved?.coins) && saved.coins>=0) balance=saved.coins;
+  if(Array.isArray(saved?.bikes)){
+    for(const bike of bikes){
+      if(saved.bikes.includes(bike.id)) unlockedBikes.add(bike.id);
+      if(bike.id===saved.bike && unlockedBikes.has(bike.id)) equippedBike=bike;
+    }
+  }
+  const oldPurchases=Array.isArray(saved?.owned)?saved.owned:[];
+  for(const {id} of upgrades){
+    if(id==='magnet') continue;
+    const level=saved?.levels?.[id];
+    if(Number.isInteger(level) && level>0) levels.set(id,Math.min(maxUpgradeLevel,level));
+    else if(oldPurchases.includes(id)) levels.set(id,1);
+  }
+  const refund=(oldPurchases.includes('rival-fire')?10:0)+(oldPurchases.includes('magnet')?12:0);
+  if(oldPurchases.length){
+    balance+=refund;
+    saveShop();
+  }
+} catch {}
+const ammoLimit=()=>Math.max(upgradeLevel('starter')+1,[3,5,6,7][upgradeLevel('capacity')]);
+const shopButtons=new Map();
+const bikeButtons=new Map();
+function refreshShop(){
+  wallet.textContent='Coins '+balance;
+  const trackCoinLimit=equippedBike.trackCoinLimit;
+  trackCoinsLabel.hidden=!trackCoinLimit;
+  if(trackCoinLimit) trackCoinsLabel.textContent='Track coins '+Math.min(stageCoins,trackCoinLimit)+' / '+trackCoinLimit;
+  for(const item of upgrades){
+    const button=shopButtons.get(item.id);
+    const level=upgradeLevel(item.id);
+    const price=item.price*(level+1);
+    const label=level===maxUpgradeLevel?'Level 3 · Max':
+      (level?'Level '+level+' · Upgrade':'Buy level 1')+' · '+price+' coins';
+    button.textContent=label;
+    button.setAttribute('aria-label',item.name+' · '+label);
+    button.disabled=level===maxUpgradeLevel || balance<price || (item.id==='magnet' && finished);
+  }
+  for(const bike of bikes){
+    const button=bikeButtons.get(bike.id);
+    const equipped=bike===equippedBike;
+    const owned=unlockedBikes.has(bike.id);
+    button.textContent=equipped?'Equipped':owned?'Equip':('Buy for '+bike.price+' coins');
+    button.disabled=equipped || (!owned && balance<bike.price);
+    button.setAttribute('aria-label',bike.name+' · '+button.textContent);
+  }
+}
+function buyUpgrade(item){
+  const magnet=item.id==='magnet';
+  const level=upgradeLevel(item.id)+1;
+  const price=item.price*level;
+  if(level>maxUpgradeLevel || balance<price || (magnet && finished)) return;
+  balance-=price;
+  if(magnet){
+    if(!magnetLevel) magnetTime=20;
+    magnetLevel=level;
+    updateMagnetTimer();
+  } else {
+    levels.set(item.id,level);
+  }
+  saveShop();
+  refreshShop();
+  updateAmmo();
+  const nextRace=['starter','wing-cache','spike-guard'].includes(item.id);
+  shopStatus.textContent=item.name+' level '+level+
+    (nextRace?' ready for the next race':magnet?' active for this boost':' equipped');
+}
+for(const item of upgrades){
+  const card=document.createElement('article');
+  const title=document.createElement('strong');
+  title.textContent=item.name;
+  const description=document.createElement('p');
+  description.textContent=item.description;
+  const button=document.createElement('button');
+  button.type='button';
+  button.onclick=()=>buyUpgrade(item);
+  shopButtons.set(item.id,button);
+  card.append(title,description,button);
+  shopGrid.append(card);
+}
+function chooseBike(bike){
+  if(bike===equippedBike) return;
+  if(!unlockedBikes.has(bike.id)){
+    if(balance<bike.price) return;
+    balance-=bike.price;
+    unlockedBikes.add(bike.id);
+  }
+  equippedBike=bike;
+  if(gliding && !bike.glide){
+    gliding=false;
+    updateWingsTimer();
+  }
+  saveShop();
+  refreshShop();
+  updateBikeFlight();
+  bikeStatus.textContent=bike.name+' equipped';
+}
+for(const bike of bikes){
+  const card=document.createElement('article');
+  const title=document.createElement('strong');
+  title.textContent=bike.name;
+  const description=document.createElement('p');
+  description.textContent=bike.description;
+  const button=document.createElement('button');
+  button.type='button';
+  button.onclick=()=>chooseBike(bike);
+  bikeButtons.set(bike.id,button);
+  card.append(title,description,button);
+  bikeGrid.append(card);
+}
+bikeFlightButton.onclick=()=>{bikeFlightButton.blur();useBikeFlight();};
+const rivalFire = document.querySelector('#rival-fire');
+try {
+  rivalFire.checked=localStorage.getItem('skyline-sprint-rival-fire')!=='off';
+} catch {}
+rivalFire.onchange=()=>{
+  if(!rivalFire.checked) shots=shots.filter(shot=>!shot.hostile);
+  try {localStorage.setItem('skyline-sprint-rival-fire',rivalFire.checked?'on':'off');} catch {}
+};
+const autoShoot=document.querySelector('#auto-shoot');
+try {
+  autoShoot.checked=localStorage.getItem('skyline-sprint-auto-shoot')==='on';
+} catch {}
+autoShoot.onchange=()=>{
+  try {localStorage.setItem('skyline-sprint-auto-shoot',autoShoot.checked?'on':'off');} catch {}
+};
+let playerShield = 0, rivalFireDelay = 0;
+const lanes = [53,17,-19];
+const laneNames = ['Far lane','Middle lane','Near lane'];
+const win = document.querySelector('#win');
+const result = document.querySelector('#result');
+const progress = document.querySelector('progress');
+const worlds = [
+  {
+    name:'Sunset Rooftops', goal:3450, start:[75,306],
+    sky:['#302544','#9b5262','#f2a176'], buildings:['#76465d','#533851'], sun:['#fbb589','#ffcc9a'],
+    roofs:[[0,306,305],[382,278,265],[737,310,236],[1062,260,285],[1440,305,265],[1803,252,233],[2131,285,254],[2485,235,255],[2840,292,290],[3230,246,340]],
+    spikes:[[411,278,34],[849,310,44],[1555,305,53],[2225,285,58],[2947,292,60]],
+    checkpoints:[[1111,260,1347],[2534,235,2740]]
+  },
+  {
+    name:'Moonlit Harbor', goal:2870, start:[75,294],
+    sky:['#131e45','#36568a','#649db0'], buildings:['#40567d','#273754'], sun:['#9fadcf','#e0ecfa'],
+    roofs:[[0,294,290],[385,244,235],[705,295,270],[1085,280,220],[1403,227,265],[1770,285,280],[2155,236,215],[2465,284,210],[2770,242,230]],
+    spikes:[[735,295,43],[1490,227,46],[1803,285,44],[2502,284,44]],
+    checkpoints:[[1160,280,1305],[2235,236,2370]]
+  },
+  {
+    name:'Aurora Heights', goal:3340, start:[75,304],
+    sky:['#17183d','#44417e','#49aa98'], buildings:['#3c567c','#293957'], sun:['#85c5c8','#b5f2da'],
+    roofs:[[0,304,265],[375,255,250],[734,208,225],[1078,269,280],[1465,222,230],[1810,278,250],[2165,226,240],[2512,178,230],[2850,246,225],[3190,199,285]],
+    spikes:[[410,255,38],[1098,269,44],[1540,222,47],[1840,278,43],[2875,246,47]],
+    checkpoints:[[1190,269,1358],[2300,226,2405]]
+  }
+];
+function buildWorld(name, sky, buildings, sun, heights, gaps, hazards){
+  const roofs=[];
+  let x=0;
+  heights.forEach((y,i)=>{
+    const width=i===0?300:i===heights.length-1?310:390;
+    roofs.push([x,y,width]);
+    x+=width+(gaps[i]||0);
+  });
+  const [end]=roofs.at(-1);
+  return {
+    name,sky,buildings,sun,roofs,goal:end+207,start:[75,heights[0]],
+    spikes:hazards.map(([index,offset,width])=>{
+      const [left,y]=roofs[index];
+      return [left+offset,y,width];
+    }),
+    checkpoints:[3,6].map(index=>{
+      const [left,y,width]=roofs[index];
+      return [left+70,y,left+width];
+    })
+  };
+}
+worlds.push(
+  buildWorld('Ember Foundry',['#251527','#8c3636','#e57d4e'],['#6d3b48','#422738'],['#eb7246','#ffbc76'],
+    [299,257,303,245,276,230,281,244,284,231],[93,91,107,105,106,102,110,97,113],
+    [[1,165,37],[2,185,46],[4,178,53],[5,185,49],[7,156,48],[8,183,55]]),
+  buildWorld('Cloud Citadel',['#263563','#727bb2','#dd9eb7'],['#645881','#464568'],['#eac0be','#ffe4cb'],
+    [305,252,210,266,212,250,195,237,188,230,180],[105,100,116,106,100,111,116,112,115,116],
+    [[1,181,48],[2,163,41],[4,183,45],[5,157,49],[7,184,58],[9,161,54]]),
+  buildWorld('Neon District',['#18142f','#6f397e','#cb5e9e'],['#5f427b','#372653'],['#e16eb9','#ffb0db'],
+    [276,298,244,292,253,305,252,285,237,275,223],[120,104,113,105,115,111,120,115,117,121],
+    [[1,160,52],[2,186,48],[4,180,56],[5,157,51],[7,165,51],[8,182,54],[9,161,47]]),
+  buildWorld('Frostline',['#132842','#387591','#a7dce4'],['#496a8a','#304b69'],['#a3cce6','#e9fbff'],
+    [306,258,287,236,188,238,279,219,255,201,235],[111,119,117,106,122,114,111,124,117,123],
+    [[1,181,48],[2,158,52],[4,182,58],[5,163,55],[7,183,55],[8,157,49],[9,182,53]]),
+  buildWorld('Duststorm Bluff',['#342039','#a04f51','#eaae68'],['#8b514e','#573742'],['#f2a868','#ffdb9c'],
+    [292,234,282,310,252,286,228,278,222,269,210],[114,122,124,113,122,117,123,118,126,116],
+    [[1,185,54],[2,158,52],[4,180,56],[5,161,59],[7,157,53],[8,181,57],[9,159,60]]),
+  buildWorld('Thunder Spires',['#171c38','#3f477b','#7975aa'],['#504e78','#292942'],['#928ab8','#ded6f2'],
+    [318,263,216,278,222,271,218,281,227,268,215,186],[123,118,129,116,123,120,125,121,129,125,127],
+    [[1,182,55],[2,183,48],[4,184,56],[5,157,54],[7,159,58],[8,183,57],[9,162,56],[10,184,55]]),
+  buildWorld('Solar Crown',['#321932','#a63e53','#f39e60'],['#87455c','#522940'],['#ff9664','#ffe29c'],
+    [312,256,204,270,215,278,222,272,217,258,205,154],[125,122,131,119,132,121,129,122,130,125,120],
+    [[1,185,54],[2,181,54],[4,180,60],[5,159,57],[7,157,59],[8,184,61],[9,159,55],[10,185,56]])
+);
+
+for(const [worldIndex,course] of worlds.entries()){
+  const originalSpikes=course.spikes.slice();
+  for(const [roofIndex,[x,y,width]] of course.roofs.entries()){
+    if(roofIndex===0 || roofIndex===course.roofs.length-1) continue;
+    const originalIndex=originalSpikes.findIndex(([left])=>left>=x && left<x+width);
+    if(originalIndex>=0){
+      const [left,,length]=originalSpikes[originalIndex];
+      const lane=(originalIndex+worldIndex)%lanes.length;
+      const extraLane=lane===0?2:lane===2?0:(roofIndex%2===0?0:2);
+      course.spikes.push([left,y,length,extraLane]);
+    } else {
+      const length=42+worldIndex*2;
+      const left=x+Math.round(width*.51);
+      course.spikes.push([left,y,length,0],[left,y,length,2]);
+    }
+  }
+}
+const stagesPerWorld=10;
+const courses=worlds.flatMap((base,worldIndex)=>Array.from({length:stagesPerWorld},(_,index)=>{
+  const baseSpikes=base.spikes.map(([x,y,w,lane],i)=>[x,y,w,lane ?? (worldIndex+i)%lanes.length]);
+  if(index===0) return {...base,spikes:baseSpikes};
+  let shift=0;
+  const roofs=base.roofs.map(([x,y,w],roofIndex)=>{
+    const extra=26+(index*17+roofIndex*13)%69;
+    const rise=(index*5+roofIndex*3)%13-6;
+    const roof=[x+shift,y+rise,w+extra];
+    shift+=extra-(index+roofIndex)%13;
+    return roof;
+  });
+  const roofIndexAt=x=>base.roofs.findIndex(([left,,w])=>x>=left && x<left+w);
+  const spikes=baseSpikes.map(([x,,w,lane])=>{
+    const roofIndex=roofIndexAt(x);
+    const [left,y]=roofs[roofIndex];
+    const offset=x-base.roofs[roofIndex][0];
+    return [left+offset+(index*11+roofIndex*7)%32,y,w+(index+roofIndex)%8,
+      lane===1?1:(index+roofIndex)%2===0?lane:2-lane];
+  });
+  const checkpoints=base.checkpoints.map(([x])=>{
+    const roofIndex=roofIndexAt(x);
+    const [left,y,w]=roofs[roofIndex];
+    return [left+x-base.roofs[roofIndex][0],y,left+w];
+  });
+  return {...base,roofs,spikes,checkpoints,start:[base.start[0],roofs[0][1]],
+    goal:roofs.at(-1)[0]+base.goal-base.roofs.at(-1)[0]};
+}));
+const difficulties=[
+  {name:'Super Easy',reward:5,speed:0,armor:0,starter:false,range:225,delay:1.8,volleys:1,
+    description:'Standard rival bikes and fireballs.'},
+  {name:'Easy',reward:8,speed:20,armor:0,starter:false,range:245,delay:1.55,volleys:1,
+    description:'Faster rivals with longer-range fireballs.'},
+  {name:'Normal',reward:12,speed:42,armor:12,starter:false,range:265,delay:1.3,volleys:1,
+    description:'Rivals gain rechargeable Fire Shields.'},
+  {name:'Hard',reward:18,speed:67,armor:9,starter:true,range:290,delay:1.05,volleys:1,
+    description:'Rivals start armed and recharge shields faster.'},
+  {name:'Nightmare',reward:25,speed:92,armor:6,starter:true,range:320,delay:.85,volleys:2,
+    description:'Fastest rivals, double fireballs, and the quickest shields.'}
+];
+const difficultySelect=document.querySelector('#difficulty');
+const difficultyInfo=document.querySelector('#difficulty-info');
+const difficultyOptions=difficulties.map((tier,i)=>{
+  const option=document.createElement('option');
+  option.value=String(i);
+  difficultySelect.append(option);
+  return option;
+});
+difficultySelect.onchange=()=>openStage(0,Number(difficultySelect.value));
+const worldNav=document.querySelector('.worlds');
+const stageNav=document.querySelector('.stages');
+const courseLabel=document.querySelector('#course-label');
+const next=document.querySelector('#next');
+const progressKey='skyline-sprint-stage-unlocked';
+let stage=0, difficulty=0, unlocked=0;
+const campaignSize=courses.length*difficulties.length;
+const campaignIndex=(tier,course)=>tier*courses.length+course;
+try {
+  const current=localStorage.getItem(progressKey);
+  const legacy=Number(localStorage.getItem('skyline-sprint-unlocked'));
+  const saved=current==null?legacy*stagesPerWorld:Number(current);
+  if(Number.isInteger(saved)) unlocked=Math.min(campaignSize-1,Math.max(0,saved));
+} catch {}
+let world=courses[stage];
+const worldOf=stageIndex=>Math.floor(stageIndex/stagesPerWorld);
+const stageNumber=stageIndex=>stageIndex%stagesPerWorld+1;
+function updateStages(){
+  const currentWorld=worldOf(stage);
+  difficultyOptions.forEach((option,i)=>{
+    option.disabled=campaignIndex(i,0)>unlocked;
+    option.textContent=difficulties[i].name+(option.disabled?' (locked)':'');
+  });
+  difficultySelect.value=String(difficulty);
+  const tier=difficulties[difficulty];
+  const ufoCount=difficulty+1;
+  difficultyInfo.textContent=tier.reward+' coins per clear · '+ufoCount+
+    (ufoCount===1?' UFO · ':' UFOs · ')+tier.description;
+  courseLabel.textContent=world.name+' · Stage '+stageNumber(stage)+' / '+stagesPerWorld;
+  worldNav.querySelectorAll('button').forEach((button,i)=>{
+    button.disabled=campaignIndex(difficulty,i*stagesPerWorld)>unlocked;
+    button.textContent=(i+1)+' · '+worlds[i].name+(button.disabled?' (locked)':'');
+    if(i===currentWorld) button.setAttribute('aria-current','true');
+    else button.removeAttribute('aria-current');
+  });
+  stageNav.querySelectorAll('button').forEach((button,i)=>{
+    const index=currentWorld*stagesPerWorld+i;
+    button.disabled=campaignIndex(difficulty,index)>unlocked;
+    button.textContent='Stage '+(i+1);
+    if(index===stage) button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  });
+}
+function addStageButton(nav,select){
+  const button=document.createElement('button');
+  button.type='button';
+  button.onclick=()=>{button.blur();openStage(select());};
+  nav.append(button);
+}
+worlds.forEach((_,i)=>addStageButton(worldNav,()=>i*stagesPerWorld));
+for(let i=0;i<stagesPerWorld;i++) addStageButton(stageNav,()=>worldOf(stage)*stagesPerWorld+i);
+function openStage(i,tier=difficulty){
+  if(!difficulties[tier] || !courses[i] || campaignIndex(tier,i)>unlocked) return;
+  if(stage!==i || difficulty!==tier) endMagnet();
+  difficulty=tier;
+  stage=i;
+  world=courses[stage];
+  reset();
+  updateStages();
+}
+const keys = new Set();
+const pointers = new Map();
+const viewButton=document.querySelector('#view');
+const viewNames=['Third person','First person','Second person'];
+let view=0, viewCamera=null;
+viewButton.onclick=()=>{changeView();viewButton.blur();};
+function changeView(){
+  view=(view+1)%viewNames.length;
+  viewButton.textContent='View · '+viewNames[view];
+}
+const movement = ['KeyA','KeyD','ArrowLeft','ArrowRight','Space','KeyW','KeyS','ArrowUp','ArrowDown','KeyF','KeyQ','KeyG'];
+const p = {x:75,y:306,vx:0,vy:0,ground:true,face:1,lane:1,z:lanes[1]};
+let checkpoint = -1, attempt = 1, buffered = 0, grace = 0;
+const rivalColors = ['#71dcf1','#db8eff','#f3cf6c','#8ce0ac','#fa91ad'];
+let rivals = [], raceTime = 0, raceStarted = false;
+let ufos=[], laneTraps=[];
+let ammo = 0, pickups = [], shots = [], bursts = [], autoShootDelay=0;
+let gunPickup=null, gunAmmo=0, rocketPickup=null, rocketAmmo=0;
+let shieldPickup=null, shieldCharges=0;
+let wings = [], flightTime = 0, flightTarget = 110, gliding = false;
+let spikeGuard=0, spikeGuardTime=0;
+let finished = false, camera = 0, width = 800, height = 400, ratio = 1;
+function resize(){
+  const rect = canvas.getBoundingClientRect();
+  ratio = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(rect.width * ratio);
+  canvas.height = Math.round(rect.height * ratio);
+  height = 368;
+  width = rect.width / rect.height * height;
+}
+new ResizeObserver(resize).observe(canvas);
+resize();
+function spawn(){
+  [p.x,p.y] = world.checkpoints[checkpoint] || world.start;
+  Object.assign(p,{vx:0,vy:0,ground:true,face:1,lane:1,z:lanes[1]});
+  buffered = grace = 0;
+  flightTime=0;
+  gliding=false;
+  updateWingsTimer();
+  camera = Math.max(0,p.x-width*.29);
+  attempts.textContent = 'Attempt '+attempt;
+  laneLabel.textContent = laneNames[p.lane];
+  progress.value = Math.min(1,p.x/world.goal);
+}
+function reset(){
+  const returnFocus = win.contains(document.activeElement);
+  checkpoint = -1;
+  attempt = 1;
+  finished = false;
+  win.hidden = true;
+  if(returnFocus) document.querySelector('#restart').focus();
+  status.textContent = 'Reach the rooftop beacon';
+  keys.clear();
+  pointers.clear();
+  spawn();
+  resetRace();
+  refreshShop();
+}
+function fail(){
+  attempt++;
+  status.textContent = checkpoint < 0 ? 'Back at the start' : 'Back at checkpoint '+(checkpoint+1);
+  spawn();
+}
+function changeLane(direction){
+  if(finished) return;
+  p.lane=Math.max(0,Math.min(lanes.length-1,p.lane+direction));
+  laneLabel.textContent=laneNames[p.lane];
+}
+function action(code){
+  if(code==='KeyQ') changeView();
+  if(code==='KeyG') useBikeFlight();
+  if(['KeyD','ArrowRight','KeyA','ArrowLeft'].includes(code)) raceStarted=true;
+  if(code==='KeyF') fire();
+  if(code==='Space') buffered=.13;
+  if(code==='ArrowUp' || code==='KeyW') changeLane(-1);
+  if(code==='ArrowDown' || code==='KeyS') changeLane(1);
+}
+const held = code => keys.has(code) || [...pointers.values()].includes(code);
+addEventListener('keydown', e=>{
+  if(e.code==='KeyR' && !e.repeat){reset();return;}
+  if(!movement.includes(e.code) || (e.code==='Space' && e.target instanceof HTMLButtonElement)) return;
+  e.preventDefault();
+  if(!e.repeat){
+    keys.add(e.code);
+    action(e.code);
+  }
+});
+addEventListener('keyup', e=>keys.delete(e.code));
+addEventListener('blur', ()=>{keys.clear();pointers.clear();buffered=0;});
+document.querySelectorAll('[data-key]').forEach(button=>{
+  button.onpointerdown = e=>{
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId,button.dataset.key);
+    action(button.dataset.key);
+  };
+  button.onpointerup = button.onpointercancel = button.onlostpointercapture = e=>pointers.delete(e.pointerId);
+});
+document.querySelector('#restart').onclick = e=>{e.currentTarget.blur();reset();};
+next.onclick = ()=>{
+  if(stage+1<courses.length) openStage(stage+1);
+  else openStage(0,difficulty+1);
+  document.querySelector('#restart').blur();
+};
+document.querySelector('#again').onclick = ()=>{reset();document.querySelector('#restart').blur();};
+function resetRace(){
+  raceStarted=false;
+  raceTime=0;
+  ufos=Array.from({length:difficulty+1},(_,id)=>({
+    id,arrival:id*2.7,x:p.x+140+id*32,y:90-id*7,z:28,
+    wait:6-id*.35,attack:null,blast:null,phase:id*1.5
+  }));
+  ufoWarning.hidden=true;
+  bikeCooldown=0;
+  updateBikeFlight();
+  const starter=upgradeLevel('starter');
+  ammo=starter?starter+1:0;
+  spikeGuard=upgradeLevel('spike-guard');
+  spikeGuardTime=0;
+  spikeGuardLabel.hidden=!spikeGuard;
+  spikeGuardLabel.textContent='Spike Guard '+spikeGuard;
+  playerShield=0;
+  armorCooldown=0;
+  rivalFireDelay=0;
+  autoShootDelay=0;
+  gunAmmo=0;
+  rocketAmmo=0;
+  shieldCharges=0;
+  updateShieldCharges();
+  const [startX,startY,startWidth]=world.roofs[0];
+  gunPickup={x:startX+Math.round(startWidth*.6),y:startY,z:lanes[stage%2===0?2:0],taken:false};
+  shieldPickup={x:startX+Math.round(startWidth*.48),y:startY,
+    z:lanes[stage%2===0?0:2],taken:false};
+  const [roofX,roofY,roofWidth]=world.roofs[1];
+  const rocketX=roofX+Math.round(roofWidth*.72);
+  const safeLanes=lanes.filter(z=>!world.spikes.some(([x,y,w],i)=>
+    y===roofY && z===spikeDepth(i) && rocketX>x-25 && rocketX<x+w+25));
+  rocketPickup={x:rocketX,y:roofY,z:safeLanes[(stage+1)%safeLanes.length],taken:false};
+  shots=[];
+  bursts=[];
+  updateAmmo();
+  pickups=world.roofs.map(([x,y,w],index)=>{
+    const pickupX=x+(index===0?112:Math.floor(w*.38));
+    const openLanes=lanes.filter((z)=>!world.spikes.some(([hazardX,,hazardW],i)=>
+      z===spikeDepth(i) && pickupX>hazardX-22 && pickupX<hazardX+hazardW+22));
+    return {x:pickupX,y,z:index===0?lanes[1]:openLanes[(stage+index)%openLanes.length],cooldown:0};
+  });
+  wings=[0,Math.floor(world.roofs.length/2)].map((roofIndex,i)=>{
+    const [x,y,w]=world.roofs[roofIndex];
+    return {x:x+w-40,y,z:lanes[(stage+i)%2===0?0:2],taken:false};
+  });
+  for(const fraction of [.75,.25,.86].slice(0,upgradeLevel('wing-cache'))){
+    const [x,y,w]=world.roofs[Math.floor(world.roofs.length*fraction)];
+    const pickupX=x+w-40;
+    const available=lanes.filter(z=>!world.spikes.some(([hazardX,top,hazardW],i)=>
+      top===y && z===spikeDepth(i) && pickupX>hazardX-20 && pickupX<hazardX+hazardW+20));
+    wings.push({x:pickupX,y,z:available[(stage+1)%available.length],taken:false});
+  }
+  laneTraps=world.roofs.slice(1,-1).flatMap(([x,y,w],roofIndex)=>{
+    const spikedLanes=[...new Set(world.spikes.flatMap(([left],i)=>
+      left>=x && left<x+w && spikeLane(i)!==1?[spikeDepth(i)]:[]))];
+    const laneIndex=(stage+roofIndex)%spikedLanes.length;
+    const tarWidth=44+difficulty*4;
+    return [
+      {kind:'electric',x:x+Math.round(w*.23),y,z:spikedLanes[laneIndex],width:36+difficulty*3},
+      {kind:'tar',x:x+Math.min(Math.round(w*.75),w-tarWidth-6),y,z:spikedLanes[(laneIndex+1)%spikedLanes.length],width:tarWidth}
+    ];
+  });
+  stageCoins=0;
+  coins=world.roofs.flatMap(([x,y,w],index)=>{
+    const lane=lanes[(index+stage)%lanes.length];
+    return [.22,.48,.73].map(fraction=>({
+      x:x+Math.round(w*fraction),y,z:lane,collected:false
+    }));
+  });
+  const {roofs,spikes,start}=world;
+  const tier=difficulties[difficulty];
+  rivals=Array.from({length:19},(_,id)=>{
+    const lane=id%lanes.length;
+    const speed=206+(id*37+stage*11)%99+tier.speed;
+    const route=roofs.map(([x,,w],index)=>{
+      const blocked=new Set();
+      spikes.forEach(([hazardX],i)=>{
+        if(hazardX>=x && hazardX<x+w) blocked.add(spikeLane(i));
+      });
+      const available=lanes.filter((_,i)=>!blocked.has(i));
+      return available[(lane+(id+index*3)%5)%available.length] ?? lanes[lane];
+    });
+    return {x:27+Math.floor(id/3)*28,y:start[1],z:lanes[lane],vx:0,vy:0,face:1,
+      ground:true,color:rivalColors[id%rivalColors.length],speed,route,
+      delay:.12+(id*17%19)*.07,roof:0,jump:null,done:false,checkpoint:-1,respawn:0,shield:0,armorCooldown:0,armed:tier.starter,picked:-1};
+  });
+  positionLabel.textContent='20 riders ready';
+}
+function racePosition(){
+  return 1+rivals.filter(rival=>!rival.respawn && (rival.done || rival.x>p.x+1)).length;
+}
+function advanceRivals(dt){
+  if(!raceStarted) return;
+  raceTime+=dt;
+  for(const rival of rivals){
+    if(rival.done || raceTime<rival.delay) continue;
+    if(rival.respawn){
+      rival.respawn=Math.max(0,rival.respawn-dt);
+      if(!rival.respawn) respawnRival(rival);
+      continue;
+    }
+    rival.shield=Math.max(0,rival.shield-dt);
+    rival.armorCooldown=Math.max(0,rival.armorCooldown-dt);
+    const [x,y,w]=world.roofs[rival.roof];
+    const destination=world.roofs[rival.roof+1];
+    const takeoff=x+w-16;
+    if(destination && !rival.jump && rival.x>=takeoff){
+      const [landingX,landingY]=destination;
+      const distance=landingX+20-rival.x;
+      rival.jump={x:rival.x,y,z:rival.z,end:landingX+20,landingY,
+        duration:Math.max(.54,distance/rival.speed),elapsed:0};
+    }
+    rival.vx=rival.speed;
+    if(rival.jump){
+      const jump=rival.jump;
+      jump.elapsed+=dt;
+      const fraction=Math.min(1,jump.elapsed/jump.duration);
+      const arc=65+Math.max(0,y-jump.landingY)*.17;
+      rival.x=jump.x+(jump.end-jump.x)*fraction;
+      rival.y=jump.y+(jump.landingY-jump.y)*fraction-4*arc*fraction*(1-fraction);
+      rival.z=jump.z+(rival.route[rival.roof+1]-jump.z)*fraction;
+      rival.vy=(jump.landingY-jump.y-4*arc*(1-2*fraction))/jump.duration;
+      rival.ground=fraction===1;
+      if(rival.ground){
+        rival.roof++;
+        rival.jump=null;
+      }
+    } else {
+      rival.z+=(rival.route[rival.roof]-rival.z)*Math.min(1,dt*8);
+      rival.x+=rival.speed*dt;
+      rival.y=y;
+      rival.vy=0;
+      world.checkpoints.forEach(([cx,cy,end],i)=>{
+        if(i>rival.checkpoint && y===cy && rival.x>=cx-25 && rival.x<end) rival.checkpoint=i;
+      });
+      if(rival.x>=world.goal) rival.done=true;
+    }
+  }
+}
+function respawnRival(rival){
+  const [x,y]=world.checkpoints[rival.checkpoint] || world.start;
+  const roof=world.roofs.findIndex(([left,top,w])=>top===y && x>=left && x<left+w);
+  Object.assign(rival,{x,y,roof,z:rival.route[roof],jump:null,vx:0,vy:0,ground:true,shield:1.5});
+}
+function updatePosition(){
+  if(!raceStarted) return;
+  const rank='Position '+racePosition()+' / 20';
+  if(positionLabel.textContent!==rank) positionLabel.textContent=rank;
+}
+function updateAmmo(){
+  ammoLabel.textContent='Fireballs '+ammo+' / '+ammoLimit();
+  gunAmmoLabel.hidden=!gunAmmo;
+  gunAmmoLabel.textContent='Machine gun '+gunAmmo+' / 30';
+  rocketAmmoLabel.hidden=!rocketAmmo;
+  rocketAmmoLabel.textContent='Rocket launcher '+rocketAmmo+' / 1';
+}
+function fire(){
+  if(finished) return;
+  if(rocketAmmo){
+    rocketAmmo=0;
+    autoShootDelay=.55;
+    shots.push({x:p.x,y:p.y-18,z:p.z,vx:p.face*540,life:1.65,rocket:true});
+    updateAmmo();
+    return;
+  }
+  if(gunAmmo){
+    if(autoShootDelay) return;
+    gunAmmo--;
+    autoShootDelay=.1;
+    shots.push({x:p.x,y:p.y-18,z:p.z,vx:p.face*890,life:.52,machine:true});
+    updateAmmo();
+    return;
+  }
+  if(ammo===0) return;
+  ammo--;
+  autoShootDelay=.65;
+  updateAmmo();
+  const life=[1.5,2.25,2.625,3][upgradeLevel('longshot')]*(equippedBike.shotRange??1);
+  shots.push({x:p.x,y:p.y-18,z:p.z,vx:p.face*620,life});
+  for(let i=0;i<upgradeLevel('twin');i++){
+    shots.push({x:p.x-p.face*(12+i*8),y:p.y-18,z:p.z,vx:p.face*(470-i*65),life});
+  }
+}
+function advanceAutoShoot(dt){
+  autoShootDelay=autoShootDelay<=dt+1e-8?0:autoShootDelay-dt;
+  if(autoShootDelay) return;
+  if(gunAmmo && held('KeyF')){fire();return;}
+  if(!autoShoot.checked || !raceStarted || (!rocketAmmo && !gunAmmo && !ammo)) return;
+  const target=rivals.some(rival=>{
+    if(rival.done || rival.respawn || rival.shield) return false;
+    const ahead=(rival.x-p.x)*p.face;
+    return ahead>12 && ahead<(rocketAmmo?320:gunAmmo?300:250) && Math.abs(rival.z-p.z)<11 && Math.abs(rival.y-p.y)<18;
+  });
+  if(target) fire();
+}
+function touchesPickup(pickup){
+  return !pickup.taken && Math.abs(p.x-pickup.x)<17 &&
+    Math.abs(p.y-pickup.y)<36 && Math.abs(p.z-pickup.z)<14;
+}
+const canHitRival=rival=>!rival.done && !rival.respawn && !rival.shield;
+function knockOutRival(rival){
+  rival.respawn=1.15;
+  rival.armed=false;
+}
+function rewardKnockouts(count){
+  const reward=count*2;
+  balance+=reward;
+  saveShop();
+  refreshShop();
+  return reward;
+}
+function rocketBlast(shot,impact){
+  bursts.push({...shot,x:impact.x,z:impact.z,life:.26});
+  let count=0;
+  for(const rival of rivals){
+    if(canHitRival(rival) && Math.abs(rival.x-impact.x)<66 &&
+        Math.abs(rival.z-impact.z)<50 && Math.abs(rival.y-impact.y)<42){
+      knockOutRival(rival);
+      count++;
+    }
+  }
+  status.textContent='Rocket blast · '+count+(count===1?' rival':' rivals')+' hit · +'+rewardKnockouts(count)+' coins';
+}
+function updateShieldCharges(){
+  pickupShieldLabel.hidden=!shieldCharges;
+  pickupShieldLabel.textContent='Shield '+shieldCharges+' / 3';
+}
+function blockWithPickupShield(){
+  if(!shieldCharges) return false;
+  shieldCharges--;
+  updateShieldCharges();
+  status.textContent=shieldCharges?'Shield blocked a hit · '+shieldCharges+' left':'Shield blocked a hit · depleted';
+  return true;
+}
+function advanceItems(dt){
+  playerShield=Math.max(0,playerShield-dt);
+  armorCooldown=Math.max(0,armorCooldown-dt);
+  collectCoins();
+  rivalFireDelay=Math.max(0,rivalFireDelay-dt);
+  const tier=difficulties[difficulty];
+  if(rivalFire.checked && raceStarted){
+    for(const rival of rivals){
+      if(rival.done || rival.respawn || raceTime<rival.delay) continue;
+      const pickup=pickups[rival.roof];
+      if(rival.picked!==rival.roof && Math.abs(rival.x-pickup.x)<15 &&
+          Math.abs(rival.y-pickup.y)<34 && Math.abs(rival.z-pickup.z)<14){
+        rival.armed=true;
+        rival.picked=rival.roof;
+      }
+      const distance=p.x-rival.x;
+      if(rival.armed && !playerShield && !rivalFireDelay && distance>55 && distance<tier.range &&
+          Math.abs(p.z-rival.z)<10 && Math.abs(p.y-rival.y)<16){
+        rival.armed=false;
+        rivalFireDelay=tier.delay;
+        for(let i=0;i<tier.volleys;i++){
+          shots.push({x:rival.x-i*17,y:rival.y-18,z:rival.z,vx:570+difficulty*18-i*80,
+            life:.72+difficulty*.12,hostile:true});
+        }
+      }
+    }
+  }
+  for(const pickup of pickups){
+    pickup.cooldown=Math.max(0,pickup.cooldown-dt);
+    if(!pickup.cooldown && ammo<ammoLimit() && Math.abs(p.x-pickup.x)<15 &&
+        Math.abs(p.y-pickup.y)<34 && Math.abs(p.z-pickup.z)<14){
+      pickup.cooldown=[7,4,3,2][upgradeLevel('refill')];
+      ammo++;
+      updateAmmo();
+    }
+  }
+  if(touchesPickup(gunPickup)){
+    gunPickup.taken=true;
+    gunAmmo=30;
+    autoShootDelay=0;
+    updateAmmo();
+    status.textContent='Machine gun picked up · 30 rounds';
+  }
+  if(touchesPickup(rocketPickup)){
+    rocketPickup.taken=true;
+    rocketAmmo=1;
+    autoShootDelay=0;
+    updateAmmo();
+    status.textContent='Rocket launcher picked up · 1 shot';
+  }
+  if(touchesPickup(shieldPickup)){
+    shieldPickup.taken=true;
+    shieldCharges=3;
+    updateShieldCharges();
+    status.textContent='Shield picked up · blocks 3 attacks';
+  }
+  advanceAutoShoot(dt);
+  for(const burst of bursts) burst.life-=dt;
+  bursts=bursts.filter(burst=>burst.life>0);
+  for(const shot of shots){
+    shot.life-=dt;
+    if(shot.life<=0) continue;
+    shot.x+=shot.vx*dt;
+    const intersects=rider=>Math.abs(shot.x-rider.x)<19 && Math.abs(shot.z-rider.z)<14 &&
+      shot.y>rider.y-44 && shot.y<rider.y+5;
+    if(shot.hostile){
+      if(!playerShield && intersects(p)){
+        shot.life=0;
+        bursts.push({...shot,life:.26});
+        const armor=upgradeLevel('armor');
+        const recharge=armor?12-2*armor:equippedBike.shield;
+        if(recharge && !armorCooldown){
+          armorCooldown=recharge;
+          status.textContent='Fire shield blocked a hit';
+          continue;
+        }
+        if(blockWithPickupShield()) continue;
+        fail();
+        playerShield=2;
+        status.textContent=checkpoint<0?'Fireball hit · back at the start':'Fireball hit · back at checkpoint '+(checkpoint+1);
+      }
+      continue;
+    }
+    const hit=rivals.find(rival=>canHitRival(rival) && intersects(rival));
+    if(hit){
+      shot.life=0;
+      if(shot.rocket){
+        rocketBlast(shot,hit);
+        continue;
+      }
+      bursts.push({...shot,life:.26});
+      if(tier.armor && !hit.armorCooldown){
+        hit.armorCooldown=tier.armor;
+        status.textContent='Rival Fire Shield blocked a hit';
+      } else {
+        knockOutRival(hit);
+        status.textContent='Rival knocked out · +'+rewardKnockouts(1)+' coins';
+      }
+    }
+  }
+  shots=shots.filter(shot=>shot.life>0);
+}
+function advanceUfos(dt){
+  for(const ufo of ufos){
+    if(raceTime>=ufo.arrival) advanceUfo(ufo,dt);
+  }
+  ufoWarning.hidden=!ufos.some(ufo=>ufo.attack?.target===p);
+}
+function advanceUfo(ufo,dt){
+  ufo.phase+=dt;
+  if(ufo.blast){
+    ufo.blast.life-=dt;
+    if(ufo.blast.life<=0) ufo.blast=null;
+  }
+  if(raceStarted && !ufo.attack){
+    ufo.wait-=dt;
+    if(ufo.wait<=0){
+      const nearby=rivals.filter(rider=>!rider.done && !rider.respawn && Math.abs(rider.x-p.x)<330);
+      const candidates=[p,...nearby];
+      const target=candidates[Math.floor(Math.random()*candidates.length)];
+      ufo.attack={target,x:target.x,y:target.y,z:target.z,time:1.1};
+    }
+  }
+  const attack=ufo.attack;
+  const patrolX=p.x+105+ufo.id*28+Math.sin(ufo.phase*1.65)*155;
+  const patrolZ=24+Math.cos(ufo.phase*1.1)*30;
+  const hoverX=attack?.x??patrolX;
+  const hoverY=Math.max(34,(attack?.y??p.y)-145-ufo.id*8)+Math.sin(ufo.phase*4)*5;
+  ufo.x+=(hoverX-ufo.x)*Math.min(1,dt*6);
+  ufo.y+=(hoverY-ufo.y)*Math.min(1,dt*6);
+  ufo.z+=((attack?.z??patrolZ)-ufo.z)*Math.min(1,dt*6);
+  if(!attack) return;
+  attack.time-=dt;
+  if(attack.time>.42){
+    attack.x=attack.target.x+attack.target.vx*.32;
+    attack.y=attack.target.y;
+    attack.z=attack.target.z;
+  }
+  if(attack.time>0) return;
+
+  ufo.attack=null;
+  ufo.wait=6.5+ufo.id*.5;
+  ufo.blast={x:attack.x,y:attack.y,z:attack.z,life:.32};
+  const inPulse=rider=>Math.abs(rider.x-attack.x)<34 && Math.abs(rider.z-attack.z)<18 &&
+    Math.abs(rider.y-attack.y)<42;
+  if(!playerShield && inPulse(p) && !blockWithPickupShield()){
+    fail();
+    playerShield=2;
+    status.textContent=checkpoint<0?'UFO hit · back at the start':'UFO hit · back at checkpoint '+(checkpoint+1);
+  }
+  for(const rival of rivals){
+    if(canHitRival(rival) && inPulse(rival)) knockOutRival(rival);
+  }
+}
+function collectCoins(){
+  const magnet=magnetLevel;
+  const reach=equippedBike.coinReach??0;
+  const limit=equippedBike.trackCoinLimit??Infinity;
+  let earned=0;
+  for(const coin of coins){
+    if(stageCoins+earned>=limit) break;
+    if(!coin.collected && Math.abs(p.x-coin.x)<(14+28*magnet+reach) &&
+        Math.abs(p.y-coin.y)<(46+29*magnet) && Math.abs(p.z-coin.z)<(14+31*magnet+reach)){
+      coin.collected=true;
+      earned++;
+    }
+  }
+  if(earned){
+    stageCoins+=earned;
+    balance+=earned;
+    saveShop();
+    refreshShop();
+  }
+}
+function updateMagnetTimer(){
+  magnetTimer.hidden=magnetTime<=0;
+  const label='Magnet L'+magnetLevel+' · '+Math.ceil(magnetTime)+'s';
+  if(magnetTimer.textContent!==label) magnetTimer.textContent=label;
+}
+function endMagnet(){
+  if(!magnetTime) return;
+  magnetTime=0;
+  magnetLevel=0;
+  updateMagnetTimer();
+  refreshShop();
+  shopStatus.textContent='Coin Magnet expired';
+}
+function updateWingsTimer(){
+  wingsTimer.hidden=flightTime<=0 && !gliding;
+  const label=gliding?'Gliding':'Flight '+Math.ceil(flightTime)+'s';
+  if(wingsTimer.textContent!==label) wingsTimer.textContent=label;
+}
+function launchFlight(seconds){
+  gliding=false;
+  flightTime=seconds;
+  flightTarget=Math.max(76,Math.min(112,p.y-64));
+  updateWingsTimer();
+}
+function updateBikeFlight(){
+  bikeFlightButton.hidden=!equippedBike.lift;
+  if(bikeFlightButton.hidden) return;
+  const label=bikeCooldown>0?'Bike flight · '+Math.ceil(bikeCooldown)+'s':'Bike flight · G';
+  if(bikeFlightButton.textContent!==label) bikeFlightButton.textContent=label;
+  bikeFlightButton.disabled=finished || flightTime>0 || bikeCooldown>0;
+}
+function useBikeFlight(){
+  if(!equippedBike.lift || finished || flightTime>0 || bikeCooldown>0) return;
+  raceStarted=true;
+  bikeCooldown=equippedBike.recharge;
+  launchFlight(equippedBike.lift);
+  updateBikeFlight();
+}
+function collectWings(){
+  if(flightTime>0) return;
+  const wing=wings.find(item=>!item.taken && Math.abs(p.x-item.x)<17 &&
+    Math.abs(p.y-item.y)<37 && Math.abs(p.z-item.z)<14);
+  if(!wing) return;
+  wing.taken=true;
+  launchFlight(3);
+}
+function onLaneTrap(trap){
+  return p.ground && p.y===trap.y && Math.abs(p.z-trap.z)<14 &&
+    p.x+3>trap.x && p.x-3<trap.x+trap.width;
+}
+function step(dt){
+  if(finished) return;
+  if(raceStarted && magnetTime>0){
+    if(magnetTime<=dt+1e-8) endMagnet();
+    else {
+      magnetTime-=dt;
+      updateMagnetTimer();
+    }
+  }
+  advanceRivals(dt);
+  if(bikeCooldown>0) bikeCooldown=bikeCooldown<=dt+1e-8?0:bikeCooldown-dt;
+  spikeGuardTime=Math.max(0,spikeGuardTime-dt);
+  const {roofs,spikes,checkpoints,goal} = world;
+  const end = roofs.at(-1)[0]+roofs.at(-1)[2];
+  const dir = Number(held('KeyD')||held('ArrowRight'))-Number(held('KeyA')||held('ArrowLeft'));
+  const speed=p.ground?300+equippedBike.speed+25*upgradeLevel('speed'):300;
+  const slowed=laneTraps.some(trap=>trap.kind==='tar' && onLaneTrap(trap));
+  p.vx += (dir*speed*(slowed?.48:1)-p.vx)*Math.min(1,dt*(p.ground?19:10));
+  if(dir) p.face=dir;
+  p.z+=(lanes[p.lane]-p.z)*Math.min(1,dt*18);
+  p.x = Math.max(11,Math.min(end-12,p.x+p.vx*dt));
+  collectWings();
+  if(flightTime>0){
+    p.y+=(flightTarget-p.y)*Math.min(1,dt*9);
+    p.ground=false;
+    p.vy=0;
+    buffered=grace=0;
+    flightTime=flightTime<=dt+1e-8?0:flightTime-dt;
+    if(!flightTime) gliding=Boolean(equippedBike.glide);
+    updateWingsTimer();
+  } else {
+    if(p.ground) grace=.095;
+    if(buffered>0 && grace>0){
+      p.vy=-530;
+      p.ground=false;
+      buffered=grace=0;
+    }
+    buffered=Math.max(0,buffered-dt);
+    grace=Math.max(0,grace-dt);
+    const before=p.y;
+    p.vy=gliding?Math.min(112,p.vy+430*dt):p.vy+1450*dt;
+    p.y+=p.vy*dt;
+    p.ground=false;
+    for(const [x,y,w] of roofs){
+      if(p.x+8>x && p.x-8<x+w && before<=y && p.y>=y && p.vy>=0){
+        p.y=y;
+        p.vy=0;
+        p.ground=true;
+        if(gliding){
+          gliding=false;
+          updateWingsTimer();
+        }
+        break;
+      }
+    }
+    if(laneTraps.some(trap=>trap.kind==='electric' && onLaneTrap(trap))){
+      fail();
+      status.textContent=checkpoint<0?'Electric pad hit · back at the start':'Electric pad hit · back at checkpoint '+(checkpoint+1);
+      updateBikeFlight();
+      updatePosition();
+      return;
+    }
+    const spikeHit=!spikeGuardTime && spikes.some(([x,y,w],i)=>
+      Math.abs(p.z-spikeDepth(i))<13 && p.x+6>x+3 && p.x-6<x+w-3 && p.y>y-17 && p.y-35<y);
+    if(spikeHit && spikeGuard){
+      spikeGuard--;
+      spikeGuardTime=.85;
+      spikeGuardLabel.hidden=!spikeGuard;
+      spikeGuardLabel.textContent='Spike Guard '+spikeGuard;
+      status.textContent='Spike Guard blocked a hit';
+    } else if(p.y>430 || spikeHit){
+      fail();
+      updateBikeFlight();
+      updatePosition();
+      return;
+    }
+  }
+  checkpoints.forEach(([x,y,end],i)=>{
+    if(i>checkpoint && p.ground && p.y===y && p.x>=x-25 && p.x<end){
+      checkpoint=i;
+      status.textContent='Checkpoint '+(i+1)+' of '+checkpoints.length+' saved';
+    }
+  });
+  advanceItems(dt);
+  advanceUfos(dt);
+  updatePosition();
+  if(p.ground && p.x>=goal && p.y===roofs.at(-1)[1]){
+    finished=true;
+    for(const ufo of ufos) ufo.attack=null;
+    ufoWarning.hidden=true;
+    const baseReward=difficulties[difficulty].reward;
+    const bonus=3*upgradeLevel('bonus');
+    balance+=baseReward+bonus;
+    saveShop();
+    endMagnet();
+    refreshShop();
+    const position=campaignIndex(difficulty,stage);
+    const hasNext=position+1<campaignSize;
+    const tierCleared=stage+1===courses.length;
+    const worldCleared=stageNumber(stage)===stagesPerWorld;
+    const nextName=!hasNext?'':tierCleared?difficulties[difficulty+1].name:
+      worldCleared?courses[stage+1].name:'Stage '+stageNumber(stage+1);
+    status.textContent=hasNext?'Stage complete':'All stages cleared';
+    document.querySelector('#win-title').textContent=hasNext?(tierCleared?difficulties[difficulty].name+' cleared!':worldCleared?world.name+' cleared!':'Stage '+stageNumber(stage)+' cleared!'):'Nightmare cleared!';
+    const newlyUnlocked=hasNext && unlocked===position;
+    if(newlyUnlocked){
+      unlocked=position+1;
+      try {localStorage.setItem(progressKey,String(unlocked));} catch {}
+      updateStages();
+    }
+    result.textContent='Position '+racePosition()+' of 20 · '+attempt+(attempt===1?' attempt.':' attempts.')+
+      ' Earned '+(baseReward+bonus)+' coins'+(bonus?' ('+bonus+' from Finish Bonus)':'')+'.'+
+      (newlyUnlocked?' '+nextName+' unlocked.':'');
+    next.hidden=!hasNext;
+    next.textContent=tierCleared?'Next difficulty':worldCleared?'Next world':'Next stage';
+    win.hidden=false;
+    (hasNext?next:document.querySelector('#again')).focus();
+  }
+  updateBikeFlight();
+  progress.value=finished?1:Math.min(1,p.x/world.goal);
+  const target=Math.max(0,Math.min(end-width,p.x-width*.29));
+  camera+=(target-camera)*Math.min(1,dt*7);
+}
+function rect(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+function line(color,w,...points){
+  ctx.strokeStyle=color;ctx.lineWidth=w;ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(...points[0]);for(const point of points.slice(1))ctx.lineTo(...point);ctx.stroke();
+}
+function circle(color,x,y,r){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+function draw(t){
+  const {buildings,sun}=world;
+  ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+  const sky=ctx.createLinearGradient(0,0,0,height);
+  sky.addColorStop(0,world.sky[0]);sky.addColorStop(.58,world.sky[1]);sky.addColorStop(1,world.sky[2]);
+  rect(sky,0,0,width,height);
+  const sunX=width*.77-Math.min(110,camera*.035);
+  circle(sun[0],sunX,105,worldOf(stage)===1?39:57);
+  circle(sun[1],sunX,105,worldOf(stage)===1?34:47);
+  for(let i=0;i<30;i++){
+    const x=((i*137-camera*.05)% (width+100)+width+100)%(width+100);
+    circle('#eab4a9',x,19+(i*41)%130,i%4===0?1.1:.6);
+  }
+  for(let layer=0;layer<2;layer++){
+    const spacing=layer?61:43, shift=camera*(layer?.37:.19);
+    for(let i=Math.floor(shift/spacing)-1;i<(shift+width)/spacing+1;i++){
+      const x=i*spacing-shift,y=(layer?232:203)+Math.sin(i*8.46)*42;
+      rect(buildings[layer],x,y,spacing-4,height-y);
+      if(layer){
+        rect('#674259',x+8,y-7,spacing-21,7);
+        for(let row=y+14;row<height;row+=15){
+          for(let col=9;col<spacing-13;col+=12){
+            if(Math.sin(i*8+row+col)>-.15)rect('#a76870',x+col,row,4,5);
+          }
+        }
+      }
+    }
+  }
+  const first=view===1;
+  viewCamera=view===0?null:{
+    x:p.x+(first?0:165), y:p.y-(first?44:110),
+    z:p.z+(first?0:23), direction:first?1:-1,
+    focal:Math.min(285,width*.85)
+  };
+  drawCourse(t);
+  if(first) drawHandlebars();
+  viewCamera=null;
+}
+const nearClip=18;
+function viewDepth(x){return (x-viewCamera.x)*viewCamera.direction;}
+function inView(x,padding=0){
+  if(viewCamera){
+    const depth=viewDepth(x);
+    return depth>=nearClip-padding && depth<1300+padding;
+  }
+  return x>=camera-padding && x<=camera+width+padding;
+}
+function project([x,y,z]){
+  if(viewCamera){
+    const depth=viewDepth(x);
+    if(depth<nearClip-.001) return [-10000,-10000];
+    const scale=viewCamera.focal/Math.max(nearClip,depth);
+    return [width*.5-(z-viewCamera.z)*viewCamera.direction*scale,height*.39+(y-viewCamera.y)*scale];
+  }
+  const horizon=122;
+  const scale=700/(700+z);
+  return [
+    width*.48+(x-camera-width*.48)*scale+z*.34*scale,
+    horizon+(y-horizon)*scale-z*.26*scale
+  ];
+}
+function polygon(color,points){
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.moveTo(...points[0]);
+  for(const point of points.slice(1))ctx.lineTo(...point);
+  ctx.closePath();
+  ctx.fill();
+}
+function clipEdge(a,b){
+  const start=viewDepth(a[0]);
+  const amount=(nearClip-start)/(viewDepth(b[0])-start);
+  return a.map((value,i)=>value+(b[i]-value)*amount);
+}
+function face(color,...points){
+  if(viewCamera){
+    points=points.flatMap((point,i)=>{
+      const previous=points[(i+points.length-1)%points.length];
+      const visible=viewDepth(point[0])>=nearClip;
+      const wasVisible=viewDepth(previous[0])>=nearClip;
+      if(visible===wasVisible) return visible?[point]:[];
+      const edge=clipEdge(previous,point);
+      return visible?[edge,point]:[edge];
+    });
+  }
+  if(points.length>=3) polygon(color,points.map(project));
+}
+function beam(color,size,...points){
+  if(!viewCamera){line(color,size,...points.map(project));return;}
+  for(let i=1;i<points.length;i++){
+    let a=points[i-1], b=points[i];
+    const frontA=viewDepth(a[0])>=nearClip, frontB=viewDepth(b[0])>=nearClip;
+    if(!frontA && !frontB) continue;
+    if(!frontA) a=clipEdge(a,b);
+    if(!frontB) b=clipEdge(a,b);
+    line(color,size,project(a),project(b));
+  }
+}
+function drawHandlebars(){
+  const x=width*.5, y=height-23, grip=Math.min(90,width*.3);
+  polygon('#211e34',[[x-29,height],[x-23,y-24],[x+23,y-24],[x+29,height]]);
+  line('#c5b2ba',5,[x-grip,y-33],[x-grip*.67,y-33],[x-26,y-14],
+    [x+26,y-14],[x+grip*.67,y-33],[x+grip,y-33]);
+  for(const side of [-1,1]){
+    line('#3c2a40',8,[x+side*grip*.77,y-33],[x+side*grip,y-33]);
+  }
+  circle('#ffb98e',x,y-12,8);
+  circle('#2c233b',x,y-12,5);
+  if(flightTime>0 || gliding) drawWings(x,y-43,1.25);
+}
+function drawFlag(x,y,color,beacon=false){
+  const z=66;
+  beam('#fff0d8',2,[x,y,z],[x,y-52,z]);
+  face(color,[x,y-52,z],[x+29,y-48,z+5],[x+22,y-39,z+3],[x,y-39,z]);
+  if(beacon && inView(x)){
+    const [sx,sy]=project([x,y-57,z]);
+    circle('#ffba7950',sx,sy,15);
+    circle('#fff0b5',sx,sy,5);
+  }
+}
+function spikeLane(index){
+  return world.spikes[index][3] ?? (index+stage)%lanes.length;
+}
+function spikeDepth(index){return lanes[spikeLane(index)];}
+function drawCourse(t){
+  const {roofs,spikes,checkpoints,goal}=world;
+  const near=-40, far=74, bottom=550;
+  const visible=roofs.filter(([x,,w])=>inView(x+w/2,w/2+150));
+  if(viewCamera) visible.sort((a,b)=>viewDepth(b[0]+b[2]/2)-viewDepth(a[0]+a[2]/2));
+  for(const [x,y,w] of visible){
+    const right=x+w;
+    const side=viewCamera?(viewCamera.direction===1?x:right):(x>camera+width*.48?x:right);
+    face('#30283e',[side,y,near],[side,y,far],[side,bottom,far],[side,bottom,near]);
+    if(!viewCamera) face('#232337',[x,y,near],[right,y,near],[right,bottom,near],[x,bottom,near]);
+    for(let column=x+18;!viewCamera && column<right-12;column+=24){
+      for(let row=y+20;row<height+16;row+=24){
+        const color=Math.floor(column/24+row/24)%5===0?'#a36566':'#503a54';
+        face(color,[column,row,near],[column+8,row,near],[column+8,row+12,near],[column,row+12,near]);
+      }
+    }
+    face(world.buildings[1],[x,y,far],[right,y,far],[right,y,near],[x,y,near]);
+    beam('#a3758d',1,[x,y,far],[right,y,far]);
+    beam('#ffbd94',2.5,[x,y,near],[right,y,near]);
+    if(viewCamera) beam('#ffbd94',2,[x,y,far],[right,y,far]);
+    for(const divider of [35,-1]){
+      for(let dash=x+8;dash<right-10;dash+=28){
+        beam('#fff1d099',1.4,[dash,y,divider],[Math.min(dash+15,right-9),y,divider]);
+      }
+    }
+  }
+  for(const trap of laneTraps){
+    if(inView(trap.x,trap.width+45)) drawLaneTrap(trap,t);
+  }
+  checkpoints.forEach(([x,y],i)=>drawFlag(x,y,i<=checkpoint?'#8cf3c4':'#ffd075'));
+  drawFlag(goal,roofs.at(-1)[1],'#8cf3c4',true);
+  for(const ufo of ufos){
+    if(raceTime>=ufo.arrival) drawUfo(ufo,t);
+  }
+  const objects = spikes.map(([x,y,w],i)=>({x,y,w,z:spikeDepth(i)})).filter(trap=>inView(trap.x,trap.w+55));
+  for(const rider of rivals){
+    if(!rider.done && !rider.respawn && inView(rider.x)){
+      objects.push({z:rider.z,rider});
+    }
+  }
+  if(view!==1) objects.push({z:p.z,rider:p});
+  for(const pickup of pickups){
+    if(!pickup.cooldown && inView(pickup.x))
+      objects.push({z:pickup.z,pickup});
+  }
+  if(!gunPickup.taken && inView(gunPickup.x)) objects.push({z:gunPickup.z,gun:gunPickup});
+  if(!rocketPickup.taken && inView(rocketPickup.x)) objects.push({z:rocketPickup.z,rocket:rocketPickup});
+  if(!shieldPickup.taken && inView(shieldPickup.x)) objects.push({z:shieldPickup.z,shieldItem:shieldPickup});
+  for(const wing of wings){
+    if(!wing.taken && inView(wing.x)) objects.push({z:wing.z,wing});
+  }
+  for(const coin of coins){
+    if(!coin.collected && inView(coin.x))
+      objects.push({z:coin.z,coin});
+  }
+  for(const shot of shots) if(inView(shot.x)) objects.push({z:shot.z,shot});
+  for(const burst of bursts) if(inView(burst.x)) objects.push({z:burst.z,burst});
+  if(viewCamera){
+    const objectX=object=>object.rider?.x ?? object.pickup?.x ?? object.coin?.x ??
+      object.wing?.x ?? object.gun?.x ?? object.rocket?.x ?? object.shieldItem?.x ?? object.shot?.x ?? object.burst?.x ?? object.x+object.w/2;
+    objects.sort((a,b)=>viewDepth(objectX(b))-viewDepth(objectX(a)));
+  } else {
+    objects.sort((a,b)=>b.z-a.z);
+  }
+  for(const {x,y,w,z,rider,pickup,coin,wing,gun,rocket,shieldItem,shot,burst} of objects){
+    if(shieldItem){
+      const [sx,sy]=project([shieldItem.x,shieldItem.y-22+Math.sin(t*5)*2,z]);
+      circle('#70c1ff66',sx,sy,15);
+      polygon('#87d4ff',[[sx-7,sy-7],[sx+7,sy-7],[sx+6,sy+2],[sx,sy+8],[sx-6,sy+2]]);
+      line('#edfaff',1.5,[sx,sy-4],[sx,sy+3]);
+      continue;
+    }
+    if(rocket){
+      const [sx,sy]=project([rocket.x,rocket.y-20+Math.sin(t*5)*2,z]);
+      circle('#ff927a60',sx,sy,16);
+      polygon('#ffd18a',[[sx-9,sy-4],[sx+3,sy-4],[sx+10,sy],[sx+3,sy+4],[sx-9,sy+4]]);
+      rect('#b94c69',sx-8,sy-4,4,8);
+      continue;
+    }
+    if(gun){
+      const [sx,sy]=project([gun.x,gun.y-20+Math.sin(t*5)*2,z]);
+      circle('#9ee38755',sx,sy,15);
+      rect('#303a35',sx-9,sy-5,18,11);
+      rect('#a7ed91',sx-7,sy-3,14,7);
+      line('#42684d',2,[sx-4,sy-2],[sx-4,sy+3]);
+      line('#42684d',2,[sx,sy-2],[sx,sy+3]);
+      line('#42684d',2,[sx+4,sy-2],[sx+4,sy+3]);
+      continue;
+    }
+    if(wing){
+      const [sx,sy]=project([wing.x,wing.y-24+Math.sin(t*5)*3,z]);
+      circle('#77eaf350',sx,sy,16);
+      drawWings(sx,sy,1);
+      continue;
+    }
+    if(coin){
+      const [sx,sy]=project([coin.x,coin.y-18+Math.sin(t*4+coin.x)*2,z]);
+      circle('#a96127',sx+1,sy+1,6.5);
+      circle('#ffcf56',sx,sy,6);
+      line('#fff0a2',1.6,[sx,sy-3],[sx,sy+3]);
+      continue;
+    }
+    if(pickup){
+      const [sx,sy]=project([pickup.x,pickup.y-18+Math.sin(t*5+pickup.x)*3,z]);
+      circle('#ff94394a',sx,sy,12);
+      polygon('#ffc365',[[sx,sy-8],[sx+7,sy],[sx,sy+8],[sx-7,sy]]);
+      circle('#fff5b0',sx,sy,3);
+      continue;
+    }
+    if(shot){
+      const [sx,sy]=project([shot.x,shot.y,z]);
+      if(shot.rocket){
+        const direction=Math.sign(shot.vx);
+        line('#ff9e538c',5,[sx-direction*22,sy],[sx,sy]);
+        polygon('#ffe09a',[[sx-direction*7,sy-4],[sx+direction*3,sy-4],[sx+direction*8,sy],
+          [sx+direction*3,sy+4],[sx-direction*7,sy+4]]);
+        continue;
+      }
+      if(shot.machine){
+        line('#e1fba2',2,[sx-Math.sign(shot.vx)*11,sy],[sx,sy]);
+        continue;
+      }
+      line('#ff76347c',5,[sx-Math.sign(shot.vx)*15,sy],[sx,sy]);
+      circle(shot.hostile?'#ed56a4':'#ff793d',sx,sy,6);
+      circle('#ffefa4',sx,sy,3);
+      continue;
+    }
+    if(burst){
+      const [sx,sy]=project([burst.x,burst.y,z]);
+      circle('#ff9c555f',sx,sy,8+(1-burst.life/.26)*(burst.rocket?24:13));
+      circle('#fff2a3',sx,sy,Math.max(1,burst.life*22));
+      continue;
+    }
+    if(rider){drawRider(t,rider,rider===p && (flightTime>0 || gliding));continue;}
+    for(let i=0;i<4;i++){
+      const left=x+i*w/4;
+      const right=left+w/4;
+      const peak=[(left+right)/2,y-19,z];
+      face('#a63162',[left,y,z-11],[left,y,z+11],peak);
+      face('#ff7184',[left,y,z-11],[right,y,z-11],peak);
+      face('#ce486f',[right,y,z-11],[right,y,z+11],peak);
+    }
+  }
+}
+function drawLaneTrap({kind,x,y,z,width},t){
+  const right=x+width;
+  const near=z-14, far=z+14;
+  if(kind==='electric'){
+    face('#2770a9',[x,y,near],[right,y,near],[right,y,far],[x,y,far]);
+    beam('#8becff',1.8,[x,y,near],[right,y,near],[right,y,far],[x,y,far],[x,y,near]);
+    for(let mark=x+7;mark<right-5;mark+=11){
+      const flicker=Math.sin(t*14+mark)>.1?'#fff8c1':'#64d4ff';
+      beam(flicker,1.7,[mark-3,y-1,near+4],[mark+4,y-1,z-3],
+        [mark-2,y-1,z+3],[mark+3,y-1,far-4]);
+    }
+  } else {
+    face('#281e37',[x,y,z-8],[x+8,y,near],[right-8,y,near],[right,y,z+6],
+      [right-8,y,far],[x+6,y,far]);
+    for(let mark=x+8;mark<right-8;mark+=13){
+      beam('#856880',1.3,[mark-3,y,z-6],[mark+6,y,z+7]);
+    }
+  }
+}
+function drawUfo(ufo,t){
+  const attack=ufo.attack;
+  const pulse=ufo.blast;
+  if(attack && inView(attack.x)){
+    const {x,y,z}=attack;
+    const color=attack.time>.42?'#abf78b6e':'#f4ff9bb7';
+    face(color,[x-34,y,z-16],[x+34,y,z-16],[x+34,y,z+16],[x-34,y,z+16]);
+    beam('#d5ff9a',1.5,[x-33,y,z-16],[x+33,y,z-16],
+      [x+33,y,z+16],[x-33,y,z+16],[x-33,y,z-16]);
+  }
+  if(pulse && inView(pulse.x)){
+    const {x,y,z}=pulse;
+    face('#c9ff9e5f',[ufo.x,ufo.y+7,ufo.z],[x-33,y,z-15],[x+33,y,z+15]);
+    const [sx,sy]=project([x,y,z]);
+    circle('#e8ffc47c',sx,sy,13+(.32-pulse.life)*35);
+    circle('#f7ffd4',sx,sy,5);
+  }
+  if(!inView(ufo.x)) return;
+  const [x,y]=project([ufo.x,ufo.y,ufo.z]);
+  const scale=viewCamera?Math.max(.38,Math.min(1.2,viewCamera.focal/(viewDepth(ufo.x)+50))):1;
+  const shape=(color,points)=>polygon(color,points.map(([dx,dy])=>[x+dx*scale,y+dy*scale]));
+  circle('#9ceccf',x,y-5*scale,10*scale);
+  shape('#332842',[[-25,0],[-13,-7],[13,-7],[25,0],[16,7],[-16,7]]);
+  shape('#8169a0',[[-25,0],[-13,-5],[13,-5],[25,0],[12,3],[-12,3]]);
+  for(const offset of [-15,0,15]){
+    circle(attack && Math.sin(t*25+offset)>0?'#f8ffb0':'#9dffab',x+offset*scale,y+2*scale,2.4*scale);
+  }
+}
+function drawWings(x,y,scale){
+  for(const side of [-1,1]){
+    const reach=side*scale;
+    polygon('#97e9ff',[[x,y],[x+6*reach,y-7*scale],[x+16*reach,y-10*scale],
+      [x+13*reach,y-3*scale],[x+8*reach,y+2*scale],[x+4*reach,y+3*scale]]);
+    line('#f3ffff',1.5,[x+2*reach,y],[x+12*reach,y-7*scale]);
+  }
+}
+function drawRider(t,p,flying){
+  const bikeColor=p.color || equippedBike.color;
+  const angle=p.ground?0:Math.min(0,p.vy/2400);
+  const cosine=Math.cos(angle), sine=Math.sin(angle);
+  function point(x,y,z=0){
+    return [p.x+p.face*(x*cosine-y*sine),p.y-7+x*sine+y*cosine,p.z+z];
+  }
+  function tube(color,size,...points){beam(color,size,...points.map(args=>point(...args)));}
+  function wheel(x){
+    const rotation=p.x*p.face/7;
+    function disc(z,radius){
+      return Array.from({length:16},(_,i)=>{
+        const phase=2*Math.PI*i/16;
+        return point(x+radius*Math.cos(phase),radius*Math.sin(phase),z);
+      });
+    }
+    const back=disc(4,7), front=disc(-4,7);
+    for(let i=0;i<front.length;i++){
+      const j=(i+1)%front.length;
+      face(i%2?'#343346':'#414057',back[i],back[j],front[j],front[i]);
+    }
+    face('#171729',...front);
+    face('#89889f',...disc(-4,4.8));
+    tube('#eee3dd',1.1,[x-3.7*Math.cos(rotation),-3.7*Math.sin(rotation),-5],
+      [x+3.7*Math.cos(rotation),3.7*Math.sin(rotation),-5]);
+  }
+  if((!p.color && shieldCharges) || (p.color && (p.shield || (difficulties[difficulty].armor && !p.armorCooldown)))){
+    const [x,y]=project(point(0,-17));
+    circle('#82caff3a',x,y,17);
+  }
+  if(flying){
+    const [x,y]=project(point(-4,-19,4));
+    drawWings(x,y+Math.sin(t*27)*2,1.5);
+  }
+  wheel(-13);
+  wheel(13);
+  tube(bikeColor,3.6,[-13,0,-4],[-6,-9,-4],[6,-7,-4],[1,0,-4],[-13,0,-4]);
+  tube('#f8d8cb',2,[13,0,-4],[8,-12,-4],[11,-15,-4]);
+  tube('#241c33',3.5,[-10,-10,-4],[-4,-10,-4]);
+  face(bikeColor,point(-3,-11,-4),point(1,-13,2),point(7,-9,2),point(4,-7,-4));
+  circle('#fff0ba',...project(point(12,-10,-4)),2);
+  const bounce=p.ground?Math.sin(t*28)*Math.min(1,Math.abs(p.vx)/300):0;
+  tube('#e5b4b0',2.4,[0,-22+bounce,2],[5,-16,4],[11,-15,5]);
+  tube('#fff5e2',3,[-6,-11,0],[0,-22+bounce,0],[5,-27+bounce,0]);
+  tube('#fff5e2',2.6,[0,-22+bounce,0],[5,-16,-3],[11,-15,-5]);
+  tube('#fff5e2',2.6,[-6,-11,0],[2,-8,-3],[-1,-1,-4],[3,-1,-4]);
+  circle('#fff5e2',...project(point(5,-29+bounce)),6);
+  tube('#594661',1.8,[6,-29+bounce,-3],[10,-28+bounce,-3]);
+  if(!p.color){
+    const [x,y]=project(point(4,-46));
+    polygon('#fff0b5',[[x-4,y-3],[x+4,y-3],[x,y+3]]);
+  }
+}
+updateStages();
+spawn();
+resetRace();
+refreshShop();
+let previous=performance.now(), carry=0;
+function frame(now){
+  carry+=Math.min(.05,(now-previous)/1000);
+  previous=now;
+  while(carry>=1/120){step(1/120);carry-=1/120;}
+  draw(now/1000);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script></body></html>
